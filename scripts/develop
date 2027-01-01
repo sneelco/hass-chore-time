@@ -10,11 +10,25 @@
 # Environment:
 #   HA_VERSION          image tag, default "stable" (for example 2026.12.4 or beta)
 #   PORT                local port, default 8123
-#   CONTAINER_RUNTIME   docker or podman, default whichever is installed
+#   CONTAINER_RUNTIME   docker or podman, default Docker if its daemon answers, else Podman
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-runtime=${CONTAINER_RUNTIME:-$(command -v docker || command -v podman || true)}
+# Docker is often installed without the user being allowed to reach its daemon,
+# so only pick it when it answers. Otherwise Podman, which needs no daemon.
+pick_runtime() {
+    if [[ -n "${CONTAINER_RUNTIME:-}" ]]; then
+        echo "$CONTAINER_RUNTIME"
+    elif command -v docker >/dev/null && docker info >/dev/null 2>&1; then
+        echo docker
+    elif command -v podman >/dev/null; then
+        echo podman
+    elif command -v docker >/dev/null; then
+        echo docker
+    fi
+}
+
+runtime=$(pick_runtime)
 if [[ -z "$runtime" ]]; then
     echo "Install Docker or Podman first." >&2
     exit 1
@@ -23,6 +37,18 @@ image="ghcr.io/home-assistant/home-assistant:${HA_VERSION:-stable}"
 port=${PORT:-8123}
 
 mkdir -p .ha
+
+# In rootless Podman the container's root is this user, so everything in .ha/
+# belongs to this user. Files left by a run with sudo belong to the real root,
+# and rootless Podman can neither relabel nor write them.
+if [[ $(id -u) -ne 0 ]] && "$runtime" --version 2>/dev/null | grep -qi podman; then
+    if [[ -n "$(find .ha -maxdepth 1 ! -user "$(id -u)" -print -quit)" ]]; then
+        echo ".ha/ has files owned by another user, most likely from a run with sudo." >&2
+        echo "Take them over, then run this again:" >&2
+        echo "    sudo chown -R $(id -un): .ha" >&2
+        exit 1
+    fi
+fi
 
 if [[ "${1:-}" == "reset" ]]; then
     # The container owns the files in .ha/, so let a container remove them.

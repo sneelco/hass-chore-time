@@ -77,6 +77,7 @@ To test a calendar-driven list, add the **Local calendar** integration and creat
 - Configuration is kept in `.ha/`, which git ignores, so the instance survives restarts. `scripts/develop reset` wipes it.
 - After changing Python code, restart Home Assistant (Ctrl-C and run the script again, or Developer tools → Restart).
 - `HA_VERSION=2026.12.4 scripts/develop` runs a specific release and `PORT=8124` moves it off the default port.
+- No `sudo` is needed. The script uses Docker when its daemon answers and Podman otherwise (`CONTAINER_RUNTIME` overrides the choice), and adds the SELinux labels the mounts need on Fedora.
 
 ## Development
 

@@ -51,6 +51,33 @@ Then check chores off in any to-do card that shows `todo.weekend_chores`, or wit
 | `manual` | Only when marked due, by `chore_time.mark_due` or by unchecking it |
 | `once` | Never again. Removed a week after completion |
 
+## Try it in a throwaway Home Assistant
+
+With Docker or Podman installed:
+
+```bash
+scripts/develop
+```
+
+This starts the current stable Home Assistant in a container at <http://localhost:8123> with the integration mounted from the working tree. Create an account, add **Chore Time** under Settings → Devices & services, then create a list. A weekly schedule needs no calendar:
+
+```yaml
+action: chore_time.create_list
+data:
+  name: Weekend Chores
+  window_source: weekly
+  weekdays: [sat, sun]
+  start_time: "07:00:00"
+  end_time: "18:00:00"
+  lead_days: 1
+```
+
+To test a calendar-driven list, add the **Local calendar** integration and create events in it.
+
+- Configuration is kept in `.ha/`, which git ignores, so the instance survives restarts. `scripts/develop reset` wipes it.
+- After changing Python code, restart Home Assistant (Ctrl-C and run the script again, or Developer tools → Restart).
+- `HA_VERSION=2026.12.4 scripts/develop` runs a specific release and `PORT=8124` moves it off the default port.
+
 ## Development
 
 ```bash

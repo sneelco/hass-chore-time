@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Run a throwaway Home Assistant with this integration mounted.
+#
+#   scripts/develop          start it at http://localhost:8123 (Ctrl-C stops it)
+#   scripts/develop reset    wipe its configuration and start again from onboarding
+#
+# Its configuration lives in .ha/, which git ignores. The integration is mounted
+# read-only from the working tree, so restart Home Assistant to pick up a change.
+#
+# Environment:
+#   HA_VERSION          image tag, default "stable" (for example 2026.12.4 or beta)
+#   PORT                local port, default 8123
+#   CONTAINER_RUNTIME   docker or podman, default whichever is installed
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+runtime=${CONTAINER_RUNTIME:-$(command -v docker || command -v podman || true)}
+if [[ -z "$runtime" ]]; then
+    echo "Install Docker or Podman first." >&2
+    exit 1
+fi
+image="ghcr.io/home-assistant/home-assistant:${HA_VERSION:-stable}"
+port=${PORT:-8123}
+
+mkdir -p .ha
+
+if [[ "${1:-}" == "reset" ]]; then
+    # The container owns the files in .ha/, so let a container remove them.
+    "$runtime" run --rm --entrypoint sh -v "$PWD/.ha:/config:Z" "$image" \
+        -c 'find /config -mindepth 1 -maxdepth 1 ! -name custom_components -exec rm -rf {} +'
+    echo "Cleared .ha/"
+    exit 0
+fi
+
+tty=()
+if [[ -t 0 ]]; then
+    tty=(-it)
+fi
+
+echo "Home Assistant (${HA_VERSION:-stable}) will be at http://localhost:$port"
+exec "$runtime" run --rm "${tty[@]}" \
+    --name chore-time-dev \
+    -p "127.0.0.1:$port:8123" \
+    -v "$PWD/.ha:/config:Z" \
+    -v "$PWD/custom_components/chore_time:/config/custom_components/chore_time:ro,z" \
+    "$image"

@@ -1,0 +1,14 @@
+{
+  "domain": "chore_time",
+  "name": "Chore Time",
+  "codeowners": ["@sneelco"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/sneelco/hass-chore-time",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/sneelco/hass-chore-time/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.0.1"
+}

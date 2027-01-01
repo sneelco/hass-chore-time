@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Create .venv and install test dependencies.
+#
+# The second install applies Home Assistant's own version pins. Without it,
+# unpinned transitive packages (habluetooth, for one) resolve to releases newer
+# than the Home Assistant version the test plugin targets, and its fixtures fail.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+uv venv --allow-existing --python 3.14 .venv
+uv pip install --python .venv/bin/python -r requirements_test.txt
+constraints=$(.venv/bin/python -c "import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / 'package_constraints.txt')")
+uv pip install --python .venv/bin/python -r requirements_test.txt -c "$constraints"

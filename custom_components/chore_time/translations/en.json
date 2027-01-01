@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Chore Time",
+        "description": "Set up Chore Time?"
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Chore Time is already set up."
+    }
+  }
+}

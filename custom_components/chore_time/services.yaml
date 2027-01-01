@@ -1,0 +1,408 @@
+create_list:
+  name: Create chore list
+  description: Creates a chore list with its to-do entity and chore-time sensors.
+  fields:
+    name:
+      name: Name
+      description: Name of the list.
+      required: true
+      example: Weekend Chores
+      selector:
+        text: null
+    window_source:
+      name: Chore time source
+      description: Where the list's chore time comes from.
+      selector:
+        select:
+          options:
+          - label: None
+            value: none
+          - label: Weekly schedule
+            value: weekly
+          - label: Calendar
+            value: calendar
+    calendar:
+      name: Calendar
+      description: Calendar whose events are the chore time. For the calendar source.
+      selector:
+        entity:
+          domain: calendar
+    event_name:
+      name: Event name
+      description: Only calendar events with this name count as chore time. Leave empty to use every event.
+      example: Chore Time
+      selector:
+        text: null
+    weekdays:
+      name: Weekdays
+      description: Days with chore time. For the weekly source.
+      selector:
+        select:
+          multiple: true
+          options:
+          - label: Monday
+            value: mon
+          - label: Tuesday
+            value: tue
+          - label: Wednesday
+            value: wed
+          - label: Thursday
+            value: thu
+          - label: Friday
+            value: fri
+          - label: Saturday
+            value: sat
+          - label: Sunday
+            value: sun
+    start_time:
+      name: Start time
+      description: When chore time starts on each day. For the weekly source.
+      selector:
+        time: null
+    end_time:
+      name: End time
+      description: When chore time ends on each day. For the weekly source.
+      selector:
+        time: null
+    group_consecutive_days:
+      name: Group consecutive days
+      description: Treat chore time on consecutive days, such as Saturday and Sunday, as one chore time.
+      selector:
+        boolean: null
+    early_tolerance_days:
+      name: Early tolerance
+      description: How many days before its date a chore may come due so that it lands in a chore time.
+      selector:
+        number:
+          min: 0
+          max: 30
+          unit_of_measurement: days
+    lead_days:
+      name: Lead days
+      description: How many days before chore time starts its chores show as due. 0 shows them when chore time opens.
+      selector:
+        number:
+          min: 0
+          max: 6
+          unit_of_measurement: days
+
+update_list:
+  name: Update chore list
+  description: Changes a chore list's name or settings. Fields left out stay as they are.
+  target:
+    entity:
+      integration: chore_time
+      domain: todo
+  fields:
+    name:
+      name: Name
+      description: New name of the list.
+      selector:
+        text: null
+    window_source:
+      name: Chore time source
+      description: Where the list's chore time comes from.
+      selector:
+        select:
+          options:
+          - label: None
+            value: none
+          - label: Weekly schedule
+            value: weekly
+          - label: Calendar
+            value: calendar
+    calendar:
+      name: Calendar
+      description: Calendar whose events are the chore time. For the calendar source.
+      selector:
+        entity:
+          domain: calendar
+    event_name:
+      name: Event name
+      description: Only calendar events with this name count as chore time. Leave empty to use every event.
+      example: Chore Time
+      selector:
+        text: null
+    weekdays:
+      name: Weekdays
+      description: Days with chore time. For the weekly source.
+      selector:
+        select:
+          multiple: true
+          options:
+          - label: Monday
+            value: mon
+          - label: Tuesday
+            value: tue
+          - label: Wednesday
+            value: wed
+          - label: Thursday
+            value: thu
+          - label: Friday
+            value: fri
+          - label: Saturday
+            value: sat
+          - label: Sunday
+            value: sun
+    start_time:
+      name: Start time
+      description: When chore time starts on each day. For the weekly source.
+      selector:
+        time: null
+    end_time:
+      name: End time
+      description: When chore time ends on each day. For the weekly source.
+      selector:
+        time: null
+    group_consecutive_days:
+      name: Group consecutive days
+      description: Treat chore time on consecutive days, such as Saturday and Sunday, as one chore time.
+      selector:
+        boolean: null
+    early_tolerance_days:
+      name: Early tolerance
+      description: How many days before its date a chore may come due so that it lands in a chore time.
+      selector:
+        number:
+          min: 0
+          max: 30
+          unit_of_measurement: days
+    lead_days:
+      name: Lead days
+      description: How many days before chore time starts its chores show as due. 0 shows them when chore time opens.
+      selector:
+        number:
+          min: 0
+          max: 6
+          unit_of_measurement: days
+
+delete_list:
+  name: Delete chore list
+  description: Deletes a chore list with all its chores and history.
+  target:
+    entity:
+      integration: chore_time
+      domain: todo
+
+skip_window:
+  name: Skip this chore time
+  description: Snoozes every due chore in the list to the next chore time.
+  target:
+    entity:
+      integration: chore_time
+      domain: todo
+
+add_chore:
+  name: Add chore
+  description: Adds a chore to a list. It is due straight away unless a next due date is given.
+  target:
+    entity:
+      integration: chore_time
+      domain: todo
+  fields:
+    name:
+      name: Name
+      description: Name of the chore.
+      required: true
+      example: Mow Lawn
+      selector:
+        text: null
+    notes:
+      name: Notes
+      description: Free text shown with the chore.
+      selector:
+        text:
+          multiline: true
+    recurrence:
+      name: Recurrence
+      description: How the chore comes due again.
+      selector:
+        select:
+          options:
+          - label: Interval after completion
+            value: interval
+          - label: Fixed schedule
+            value: fixed
+          - label: Manual (only when marked due)
+            value: manual
+          - label: Once
+            value: once
+    every:
+      name: Every
+      description: Length of the interval, in the unit below.
+      selector:
+        number:
+          min: 1
+          max: 365
+          mode: box
+    unit:
+      name: Unit
+      description: Unit of the interval.
+      selector:
+        select:
+          options:
+          - label: Days
+            value: days
+          - label: Weeks
+            value: weeks
+          - label: Months
+            value: months
+    next_due:
+      name: Next due
+      description: Date the chore is next meant to be done. It then comes due at the chore time nearest that date.
+      selector:
+        date: null
+
+update_chore:
+  name: Update chore
+  description: Changes a chore. Fields left out stay as they are.
+  target:
+    entity:
+      integration: chore_time
+      domain: todo
+  fields:
+    chore:
+      name: Chore
+      description: Name or id of the chore.
+      required: true
+      example: Mow Lawn
+      selector:
+        text: null
+    name:
+      name: Name
+      description: New name of the chore.
+      selector:
+        text: null
+    notes:
+      name: Notes
+      description: Free text shown with the chore.
+      selector:
+        text:
+          multiline: true
+    recurrence:
+      name: Recurrence
+      description: How the chore comes due again.
+      selector:
+        select:
+          options:
+          - label: Interval after completion
+            value: interval
+          - label: Fixed schedule
+            value: fixed
+          - label: Manual (only when marked due)
+            value: manual
+          - label: Once
+            value: once
+    every:
+      name: Every
+      description: Length of the interval, in the unit below.
+      selector:
+        number:
+          min: 1
+          max: 365
+          mode: box
+    unit:
+      name: Unit
+      description: Unit of the interval.
+      selector:
+        select:
+          options:
+          - label: Days
+            value: days
+          - label: Weeks
+            value: weeks
+          - label: Months
+            value: months
+    next_due:
+      name: Next due
+      description: Date the chore is next meant to be done. It then comes due at the chore time nearest that date.
+      selector:
+        date: null
+
+remove_chore:
+  name: Remove chore
+  description: Deletes a chore and its history.
+  target:
+    entity:
+      integration: chore_time
+      domain: todo
+  fields:
+    chore:
+      name: Chore
+      description: Name or id of the chore.
+      required: true
+      example: Mow Lawn
+      selector:
+        text: null
+
+complete_chore:
+  name: Complete chore
+  description: Marks a chore done and schedules its next turn.
+  target:
+    entity:
+      integration: chore_time
+      domain: todo
+  fields:
+    chore:
+      name: Chore
+      description: Name or id of the chore.
+      required: true
+      example: Mow Lawn
+      selector:
+        text: null
+
+skip_chore:
+  name: Skip chore
+  description: Moves a chore on by one interval without recording a completion.
+  target:
+    entity:
+      integration: chore_time
+      domain: todo
+  fields:
+    chore:
+      name: Chore
+      description: Name or id of the chore.
+      required: true
+      example: Mow Lawn
+      selector:
+        text: null
+
+snooze_chore:
+  name: Snooze chore
+  description: Hides a due chore until the next chore time.
+  target:
+    entity:
+      integration: chore_time
+      domain: todo
+  fields:
+    chore:
+      name: Chore
+      description: Name or id of the chore.
+      required: true
+      example: Mow Lawn
+      selector:
+        text: null
+
+mark_due:
+  name: Mark chore due
+  description: Makes a chore due now. This is how manual chores come due.
+  target:
+    entity:
+      integration: chore_time
+      domain: todo
+  fields:
+    chore:
+      name: Chore
+      description: Name or id of the chore.
+      required: true
+      example: Mow Lawn
+      selector:
+        text: null
+
+get_chores:
+  name: Get chores
+  description: Returns every chore in a list with its state and schedule.
+  target:
+    entity:
+      integration: chore_time
+      domain: todo

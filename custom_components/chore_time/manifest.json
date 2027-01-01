@@ -1,7 +1,12 @@
 {
   "domain": "chore_time",
   "name": "Chore Time",
-  "codeowners": ["@sneelco"],
+  "after_dependencies": [
+    "calendar"
+  ],
+  "codeowners": [
+    "@sneelco"
+  ],
   "config_flow": true,
   "dependencies": [],
   "documentation": "https://github.com/sneelco/hass-chore-time",
@@ -10,5 +15,5 @@
   "issue_tracker": "https://github.com/sneelco/hass-chore-time/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.0.1"
+  "version": "0.1.0"
 }

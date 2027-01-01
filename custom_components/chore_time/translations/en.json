@@ -9,5 +9,59 @@
     "abort": {
       "single_instance_allowed": "Chore Time is already set up."
     }
+  },
+  "entity": {
+    "binary_sensor": {
+      "chore_time": {
+        "name": "Chore time"
+      }
+    },
+    "sensor": {
+      "next_chore_time": {
+        "name": "Next chore time"
+      },
+      "overdue": {
+        "name": "Overdue"
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Chore Time is not set up."
+    },
+    "name_required": {
+      "message": "A name is required."
+    },
+    "list_exists": {
+      "message": "A chore list named \"{list}\" already exists."
+    },
+    "list_not_found": {
+      "message": "Chore list {list} does not exist."
+    },
+    "chore_exists": {
+      "message": "\"{list}\" already has a chore named \"{chore}\"."
+    },
+    "chore_not_found": {
+      "message": "\"{list}\" has no chore \"{chore}\"."
+    },
+    "window_needs_calendar": {
+      "message": "A calendar chore time needs a calendar."
+    },
+    "window_needs_weekdays": {
+      "message": "A weekly chore time needs at least one weekday."
+    },
+    "recurring_delete": {
+      "message": "Recurring chores cannot be deleted from the to-do list: {chores}. Complete, skip or snooze them, or remove them with the chore_time.remove_chore action."
+    }
+  },
+  "issues": {
+    "calendar_unavailable": {
+      "title": "Chore Time cannot read {calendar}",
+      "description": "The chore list \"{list}\" takes its chore time from {calendar}, which cannot be read. Until it can, chores in this list come due on their target date instead of at chore time."
+    },
+    "calendar_no_events": {
+      "title": "No upcoming chore time for \"{list}\"",
+      "description": "The chore list \"{list}\" takes its chore time from {calendar}, but no matching event is coming up. Chores in this list come due on their target date until one is added. Check the calendar and the list's event name."
+    }
   }
 }

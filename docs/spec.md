@@ -3,7 +3,7 @@
 Home Assistant custom integration for recurring chores: multiple chore lists exposed as `todo` entities, recurrence that snaps to a calendar-driven chore window, a dashboard card, and a sidebar panel.
 
 > [!NOTE]
-> Draft 2 (2027-01-01). Items marked **Decision** are recommendations that are still open. See [Open questions](#open-questions).
+> Draft 3 (2027-01-01). The backend (M1) is implemented. See [Open questions](#open-questions) for what is left.
 
 ## Overview
 
@@ -72,25 +72,30 @@ Each list picks one source. All three feed the same occurrence logic.
 
 How the calendar source works:
 
-- Events are read with the `calendar.get_events` action, looking 8 weeks ahead. They are re-read on startup, whenever the calendar entity changes state (an event starts or ends), and every few hours to catch edits.
+- Events are read with the `calendar.get_events` action, from 4 weeks back to 8 weeks ahead. The look-ahead stretches to cover the furthest chore, up to 2 years, so a chore with a 6 month interval shows its real due time. They are re-read on startup, whenever the calendar entity changes state (an event starts or ends), and every few hours to catch edits.
 - Events on consecutive days are grouped into one occurrence, so a Saturday event and a Sunday event form one weekend. Grouping is a list setting and is turned off for a list whose chore time is every day.
 - A chore stores its **target date**, not a due time. Which occurrence it lands in is resolved from the calendar each time events are refreshed. Moving next weekend's event to Friday, or deleting it for a trip, moves the chores without any other action.
-- If the calendar is unavailable or has no event within the look-ahead, the chore comes due on its target date, and a repair issue is raised. Chores never get stuck waiting for a calendar.
+- If the calendar cannot be read, chores are held for a 1 hour grace period, so a restart never makes chores due early, and the read is retried every 5 minutes. After the grace period, or when the calendar simply has no matching event coming up, chores come due on their target date and a repair issue is raised. Chores never get stuck waiting for a calendar.
 
 ### Snapping to a window
 
-All schedule math uses whole local dates. Time of day matters only for window start and end, so DST and late-night completions cannot shift a result.
+All schedule math uses whole local dates. Time of day matters only for when chore time opens and closes, so DST and late-night completions cannot shift a result.
 
 ```text
 target     = anchor_date + interval          # anchor = completion date (interval) or previous target (fixed)
 threshold  = target − early_tolerance        # list setting, default 3 days
-occurrence = first window occurrence whose last day ≥ threshold
-due_at     = occurrence.start − lead_time    # list setting, default 0
+occurrence = first window occurrence whose last day ≥ threshold,
+             skipping any that was already showing on the completion day
+due_at     = occurrence.start                               # lead_days = 0
+           = 00:00, lead_days before the occurrence's first day   # lead_days ≥ 1
 ```
 
-With `early_tolerance` at 0 this is exactly "the next chore time during or immediately after the recurrence date". A tolerance above 0 lets a chore land in a chore time that falls slightly before its date, so a chore done late does not slip a whole extra window. The default is 3 days.
-
-`lead_time` is a per-list setting that makes chores show as due before the chore time opens, for example 13 hours to see the weekend's chores on Friday at 18:00. Both settings are edited in the panel.
+- **Early tolerance** (`early_tolerance_days`, per list, default 3) is how many days before its date a chore may come due so that it lands in a chore time. At 0 the rule is "the next chore time during or after the date", and a chore done late waits a whole extra window.
+- **The tolerance is capped at just under half the interval.** A chore that repeats every 2 days gets a tolerance of 0, every 5 days gets 2, and a week or longer gets the full 3. Without the cap a short-interval chore would come due again the moment it was completed.
+- **A chore never comes due twice in one chore time.** An occurrence that was already showing on the day the chore was completed is skipped.
+- **Lead days** (`lead_days`, per list, default 0) show chores as due before chore time opens. With 1, a weekend's chores are due from Friday 00:00. With 0 they are due when chore time opens.
+- If no occurrence matches, the chore is due at the start of its target date.
+- A list with no window uses the target date as it is: no tolerance and no lead.
 
 Worked examples for a Sat–Sun 07:00–18:00 window, tolerance 3 days, lead time 0 (dates are January 2027):
 
@@ -112,13 +117,15 @@ Worked examples for a Sat–Sun 07:00–18:00 window, tolerance 3 days, lead tim
 | Action | Effect |
 | --- | --- |
 | **Complete** | Records completion time, sets anchor, computes next target. Done |
-| **Undo** | Unchecking a chore completed in the current cycle restores its previous state and anchor |
-| **Snooze** | Stays on schedule but hides until the next window occurrence. Not recorded as done |
+| **Undo** | Restores the state from before the last complete, skip, or snooze. With nothing to restore, it marks the chore due |
+| **Snooze** | Hides a due chore until the next chore time starts showing. Not recorded as done. It returns still counting what it missed |
 | **Skip** | Advances one interval as if done, recorded in history as skipped |
 | **Mark due** | Forces the chore due now. This is how `manual` chores fire |
 | **Skip this window** (list level) | Snoozes everything due in the list to the next occurrence, for weekends away |
 
-A chore not done by the end of its occurrence stays due and carries into the next one as overdue.
+A chore not done by the end of its occurrence stays due and carries into the next one as overdue. Each chore time that ends while it is due adds one to its missed count.
+
+A `manual` chore starts out not due. A completed `once` chore is kept for 7 days so it can be undone, then removed.
 
 ### Engine
 
@@ -143,26 +150,31 @@ A `calendar.<list>` entity showing windows and upcoming chores is a later additi
 
 ### To-do entity mapping
 
-**Decision:** the to-do entity lists only chores that are *due* (unchecked) and chores *completed in the current or most recent occurrence* (checked, so progress and undo work). Chores not yet due are visible in the card's Upcoming section and in the panel.
+Every chore is an item, whatever its state. A due chore is unchecked. Done and snoozed chores are checked. This is how a plain to-do list used for chores behaves, so automations that call `todo.update_item` by name keep working, and a card that hides checked items shows exactly what is due.
+
+Draft 2 listed only due and recently completed chores. That was dropped: the to-do actions can only find items that are listed, so hiding chores that are not due would have broken every automation that addresses a chore by name.
 
 | To-do operation | Effect on chores |
 | --- | --- |
 | Check an item | Complete |
-| Uncheck an item | Undo, or Mark due if it was not just completed |
-| Add an item | Creates a `once` chore (a per-list default can change this) |
+| Uncheck an item | Undo. With nothing to undo it marks the chore due, which is how an automation fires a `manual` chore |
+| Add an item | Creates a `once` chore, due now |
 | Rename, edit description | Renames the chore, edits its notes. The description is plain notes again |
 | Reorder | Sets display order |
 | Delete a `once` chore | Deletes it |
-| Delete a recurring chore that is done ("Clear completed") | Hides it from the completed section. The chore is **not** deleted |
-| Delete a recurring chore that is due | Rejected with an error pointing at the card or panel |
+| Delete a recurring chore that is not due (includes "Clear completed") | Ignored. The chore stays |
+| Delete a recurring chore that is due | Rejected with an error pointing at `chore_time.remove_chore` |
 
-The last two rows matter because the built-in to-do card has a "Clear completed items" menu that would otherwise wipe every recurring chore.
-
-Automations that drive a chore from a sensor keep working with plain `todo.update_item`, because `needs_action` and `completed` map to Mark due and Complete.
+The last two rows matter because the built-in to-do card has a "Clear completed items" menu that would otherwise wipe every recurring chore that is not due.
 
 ### Actions
 
-`chore_time.add_chore`, `update_chore`, `remove_chore`, `complete_chore`, `skip_chore`, `snooze_chore`, `mark_due`, `skip_window`, and `get_chores` (returns data). Each targets a list's to-do entity and takes a chore name or id.
+Managing, admin-only:
+
+- `chore_time.create_list` creates a list. `update_list` and `delete_list` target a list's to-do entity.
+- `add_chore`, `update_chore` and `remove_chore` target a list's to-do entity.
+
+Doing chores, for every user: `complete_chore`, `skip_chore`, `snooze_chore`, `mark_due`, `skip_window`, and `get_chores`, which returns every chore with its state, target date and next due time. Chore actions take the chore's name or id.
 
 ### Events
 
@@ -170,9 +182,10 @@ Automations that drive a chore from a sensor keep working with plain `todo.updat
 
 ### Config entry and storage
 
-- **Decision:** one config entry for the integration. Lists are data created in the panel, not separate entries, so list management stays in one UI. Entry options hold the sidebar title, icon, and whether the panel is admin-only.
-- State lives in `.storage/chore_time` through the `Store` helper, versioned with migrations. Completion history goes in a second store key, capped per chore (100 entries).
-- Chores have stable ids. Nothing is matched by name.
+- One config entry for the integration. Lists are data, created with `chore_time.create_list` and later from the panel, so list management stays in one UI.
+- The panel and every management command are admin-only. Completing, snoozing and skipping are open to every user.
+- State lives in `.storage/chore_time` through the `Store` helper, versioned with migrations. History is in `.storage/chore_time.history`, capped at 100 entries per chore.
+- Chores have stable ids. Names are unique within a list, and list names are unique, ignoring case.
 
 ## Frontend
 
@@ -216,8 +229,8 @@ WebSocket commands: `chore_time/subscribe` pushes a full snapshot on every chang
 
 | # | Deliverable | Usable result |
 | --- | --- | --- |
-| M0 | Repo scaffold, CI, empty integration that loads | Installs through HACS |
-| M1 | Model, store, schedule math with tests, to-do entity, chore-time sensors, actions | Works with the built-in to-do card and actions |
+| M0 | Repo scaffold, CI, empty integration that loads | Done |
+| M1 | Model, store, schedule math with tests, to-do entity, chore-time sensors, actions | Implemented. Works with the built-in to-do card and actions |
 | M2 | WebSocket API and the card | Daily use from dashboards |
 | M3 | Sidebar panel | Full management UI |
 | M4 | Import action, cutover, retire legacy | Old setup gone |
@@ -229,7 +242,5 @@ A one-time import action reads an existing to-do list and creates a chore per it
 
 ## Open questions
 
-- **Early tolerance default:** 0 ("during or immediately after", a chore done late waits a full extra window) or 3 days? The spec assumes 3, editable per list.
-- **Midweek completions:** confirm the two midweek rows in the examples table.
-- **Panel access:** admin-only, or everyone?
-- **License**, before the repo goes public.
+- **Nearest chore time:** an alternative to the fixed tolerance is to pick whichever chore time is closest to the target date. On a regular weekly calendar it gives the same answers as 3 days. It only differs when chore times are irregular, for example every other weekend.
+- **Due dates on to-do items:** the to-do entity does not set an item's due date yet. It could carry the end of the current chore time, so the built-in card shows overdue styling.

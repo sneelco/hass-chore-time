@@ -83,14 +83,16 @@ All schedule math uses whole local dates. Time of day matters only for when chor
 
 ```text
 target     = anchor_date + interval          # anchor = completion date (interval) or previous target (fixed)
-threshold  = target − early_tolerance        # list setting, default 3 days
-occurrence = first window occurrence whose last day ≥ threshold,
-             skipping any that was already showing on the completion day
+occurrence = the chore time that is on during the target date, or else
+             the last one that ended before it, if no more than early_tolerance days before, or else
+             the first one after it
+             (always skipping any that was already showing on the completion day)
 due_at     = occurrence.start                               # lead_days = 0
            = 00:00, lead_days before the occurrence's first day   # lead_days ≥ 1
 ```
 
 - **Early tolerance** (`early_tolerance_days`, per list, default 3) is how many days before its date a chore may come due so that it lands in a chore time. At 0 the rule is "the next chore time during or after the date", and a chore done late waits a whole extra window.
+- **A chore time on the date itself always wins.** The tolerance only reaches back when the date falls between chore times. This matters for lists whose chore times are closer together than the tolerance, such as Wednesday and Saturday: a chore dated Saturday is due on Saturday, not on the Wednesday before.
 - **The tolerance is capped at just under half the interval.** A chore that repeats every 2 days gets a tolerance of 0, every 5 days gets 2, and a week or longer gets the full 3. Without the cap a short-interval chore would come due again the moment it was completed.
 - **A chore never comes due twice in one chore time.** An occurrence that was already showing on the day the chore was completed is skipped.
 - **Lead days** (`lead_days`, per list, default 0) show chores as due before chore time opens. With 1, a weekend's chores are due from Friday 00:00. With 0 they are due when chore time opens.

@@ -2,18 +2,22 @@
   "domain": "chore_time",
   "name": "Chore Time",
   "after_dependencies": [
-    "calendar"
+    "calendar",
+    "frontend",
+    "panel_custom"
   ],
   "codeowners": [
     "@sneelco"
   ],
   "config_flow": true,
-  "dependencies": [],
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/sneelco/hass-chore-time",
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/sneelco/hass-chore-time/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

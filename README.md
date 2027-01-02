@@ -14,13 +14,15 @@ A Home Assistant custom integration for recurring chores.
 
 ## Install
 
-There are no releases yet, and the card and panel are built rather than committed, so installing takes three steps:
+With [HACS](https://hacs.xyz), as a custom repository:
 
-1. Clone the repository and run `scripts/build-frontend`. It needs npm, or Docker or Podman.
-2. Copy `custom_components/chore_time` into `/config/custom_components/` on the Home Assistant host.
-3. Restart Home Assistant, then add **Chore Time** under Settings → Devices & services.
+1. In HACS, open the menu → **Custom repositories**, add `https://github.com/sneelco/hass-chore-time` with the type **Integration**. [This link](https://my.home-assistant.io/redirect/hacs_repository/?owner=sneelco&repository=hass-chore-time&category=integration) opens that dialog filled in.
+2. Download **Chore Time** and restart Home Assistant.
+3. Add **Chore Time** under Settings → Devices & services.
 
-A copy without the built `frontend/` folder still works, with actions and the built-in to-do card only. Home Assistant's log says so at startup.
+Without HACS, download `chore_time.zip` from the [latest release](https://github.com/sneelco/hass-chore-time/releases/latest) and unpack it into `/config/custom_components/chore_time/`, then do steps 2 and 3.
+
+The card and the panel are built rather than committed, so a copy of `custom_components/chore_time` taken straight from the repository lacks them. It still works, with actions and the built-in to-do card only, and Home Assistant's log says so at startup. Run `scripts/build-frontend` first to get them.
 
 ## Chores panel
 
@@ -150,6 +152,14 @@ The card and the panel are TypeScript and Lit under `frontend/`, bundled by Vite
 scripts/build-frontend          # type-check and bundle
 cd frontend && npm run typecheck
 ```
+
+To release, set the new version in `custom_components/chore_time/manifest.json`, merge, then tag that commit:
+
+```bash
+git tag v0.3.0 && git push origin v0.3.0
+```
+
+The Release workflow builds `chore_time.zip` with `scripts/package` and publishes it. It fails if the tag and the manifest disagree.
 
 ## License
 

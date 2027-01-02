@@ -19,5 +19,5 @@
   "issue_tracker": "https://github.com/sneelco/hass-chore-time/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.2.0"
+  "version": "0.0.0"
 }

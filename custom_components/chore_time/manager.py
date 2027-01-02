@@ -191,6 +191,11 @@ class ChoreTimeManager:
             return None
         return next_start(self._rt(chore_list).blocks, dt_util.now())
 
+    def source_ok(self, list_id: str) -> bool:
+        """Return whether the list's chore time could be read."""
+        runtime = self._runtime.get(list_id)
+        return runtime.source_ok if runtime else True
+
     def next_due(self, list_id: str, chore_id: str) -> datetime | None:
         """Return when a chore that is not due will come due, if known."""
         runtime = self._runtime.get(list_id)

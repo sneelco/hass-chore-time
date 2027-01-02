@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Build the card and the panel into custom_components/chore_time/frontend/.
+#
+# Uses npm when it is installed, and a Node container otherwise, so that a
+# machine with only Docker or Podman can still build.
+#
+#   scripts/build-frontend              build
+#   scripts/build-frontend --if-stale   build only if the sources are newer
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+bundle=custom_components/chore_time/frontend/chore-time.js
+
+if [[ "${1:-}" == "--if-stale" && -f "$bundle" ]]; then
+    newer=$(find frontend/src frontend/package.json frontend/package-lock.json \
+        frontend/vite.config.ts frontend/tsconfig.json -newer "$bundle" -print -quit)
+    if [[ -z "$newer" ]]; then
+        exit 0
+    fi
+fi
+
+build='npm ci --no-audit --no-fund && npm run build'
+
+if command -v npm >/dev/null; then
+    (cd frontend && bash -c "$build")
+    exit 0
+fi
+
+if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
+    runtime=docker
+elif command -v podman >/dev/null; then
+    runtime=podman
+else
+    echo "Building the frontend needs npm, Docker or Podman." >&2
+    exit 1
+fi
+echo "npm is not installed. Building the frontend in a Node container."
+"$runtime" run --rm -v "$PWD:/repo:z" -w /repo/frontend \
+    "docker.io/library/node:${NODE_VERSION:-24}-alpine" sh -c "$build"

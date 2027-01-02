@@ -7,15 +7,54 @@ A Home Assistant custom integration for recurring chores.
 - Each list also gets a chore-time binary sensor, a next-chore-time sensor, and an overdue count.
 
 > [!WARNING]
-> Early development. The backend works and is driven with actions and the built-in to-do card. The dashboard card and sidebar panel are not built yet. See the [design spec](docs/spec.md) for the model and the milestones.
+> Early development. See the [design spec](docs/spec.md) for the model and the milestones.
 
 ## Install
 
-The repository is private, and HACS cannot install from a private repository. Copy `custom_components/chore_time` into `/config/custom_components/` on the Home Assistant host, restart, then add **Chore Time** under Settings → Devices & services.
+There are no releases yet, and the card and panel are built rather than committed, so installing takes three steps:
 
-## Quick start
+1. Clone the repository and run `scripts/build-frontend`. It needs npm, or Docker or Podman.
+2. Copy `custom_components/chore_time` into `/config/custom_components/` on the Home Assistant host.
+3. Restart Home Assistant, then add **Chore Time** under Settings → Devices & services.
 
-Until the panel exists, lists and chores are created with actions (Developer tools → Actions).
+A copy without the built `frontend/` folder still works, with actions and the built-in to-do card only. Home Assistant's log says so at startup.
+
+## Chores panel
+
+Administrators get a **Chores** entry in the sidebar. It is where lists and chores are managed:
+
+- Create, rename and delete lists, and set each list's chore time: calendar events, the same days every week, or none.
+- Add, edit and delete chores, with their repeat, next date and notes.
+- See every chore's state, when it was last done and when it is next due. Search, filter and sort.
+- Complete, snooze, skip, undo or mark a chore due, and see its history.
+
+## Dashboard card
+
+The card shows what is due. Tap a chore to tick it off, with a few seconds to undo. The menu on each row has snooze, skip and, for administrators, the chore's settings.
+
+Add it from the card picker ("Chore Time"), or in YAML:
+
+```yaml
+type: custom:chore-time-card
+lists:
+  - todo.weekend_chores
+show_upcoming: true
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `lists` | every list | To-do entities of the lists to show. List names work too |
+| `title` | the list's name | Heading |
+| `show_upcoming` | `false` | Also list the next five chores that are not due yet |
+| `show_done` | `false` | Also list what was done in the last day or during this chore time |
+| `only_during_chore_time` | `false` | Hide the chores outside chore time |
+| `allow_manage` | `true` | Let administrators add and edit chores from the card. Turn off for a wall tablet |
+
+The integration loads the card by itself. There is no dashboard resource to add.
+
+## Actions
+
+Everything the panel does is also an action (Developer tools → Actions), for scripts and automations.
 
 Create a list whose chore time comes from calendar events named "Chore Time", with chores showing one day early:
 
@@ -76,6 +115,7 @@ To test a calendar-driven list, add the **Local calendar** integration and creat
 
 - Configuration is kept in `.ha/`, which git ignores, so the instance survives restarts. `scripts/develop reset` wipes it.
 - After changing Python code, restart Home Assistant (Ctrl-C and run the script again, or Developer tools → Restart).
+- The script builds the card and the panel when their sources changed. After a change under `frontend/` while it is running, run `scripts/build-frontend`, restart Home Assistant and reload the browser.
 - `HA_VERSION=2026.12.4 scripts/develop` runs a specific release and `PORT=8124` moves it off the default port.
 - No `sudo` is needed. The script uses Docker when its daemon answers and Podman otherwise (`CONTAINER_RUNTIME` overrides the choice), and adds the SELinux labels the mounts need on Fedora.
 
@@ -85,6 +125,13 @@ To test a calendar-driven list, add the **Local calendar** integration and creat
 scripts/setup
 .venv/bin/pytest
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
+```
+
+The card and the panel are TypeScript and Lit under `frontend/`, bundled by Vite into `custom_components/chore_time/frontend/chore-time.js`, which git ignores.
+
+```bash
+scripts/build-frontend          # type-check and bundle
+cd frontend && npm run typecheck
 ```
 
 ## License

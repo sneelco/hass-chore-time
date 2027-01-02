@@ -165,13 +165,13 @@ scripts/build-frontend          # type-check and bundle
 cd frontend && npm run typecheck
 ```
 
-To release, set the new version in `custom_components/chore_time/manifest.json`, merge, then tag that commit:
+To release, publish a release on GitHub with a new tag such as `v0.3.0`, or push the tag:
 
 ```bash
 git tag v0.3.0 && git push origin v0.3.0
 ```
 
-The Release workflow builds `chore_time.zip` with `scripts/package` and publishes it. It fails if the tag and the manifest disagree.
+The Release workflow builds `chore_time.zip` with `scripts/package` and attaches it to the release, creating the release if the tag was pushed. The version comes from the tag. `manifest.json` in the repository stays at `0.0.0`, so there is nothing to bump first.
 
 ## License
 

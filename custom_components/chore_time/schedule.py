@@ -190,21 +190,34 @@ def resolve_due(
 ) -> Resolution:
     """Find when a chore with the given target date comes due.
 
-    The chore lands in the first occurrence whose last day is on or after
-    `target - tolerance_days`. An occurrence that was already showing on the
-    day the chore was completed is never chosen, so a chore cannot come due
-    twice in one chore time. If nothing matches, the chore is due at the start
-    of its target date.
+    In order of preference:
+
+    1. The chore time that is on during the target date.
+    2. The last chore time that ended before the target date, if it ended no
+       more than `tolerance_days` before. This pulls a chore back into the
+       chore time just before its date instead of making it wait for the next.
+    3. The first chore time after the target date.
+
+    An occurrence that was already showing on the day the chore was completed
+    is never chosen, so a chore cannot come due twice in one chore time. If
+    nothing matches, the chore is due at the start of its target date.
     """
     threshold = target - timedelta(days=tolerance_days)
+    before: Resolution | None = None
     for occurrence in occurrences:
         if occurrence.last_day < threshold:
             continue
         shown_at = visible_from(occurrence, lead_days, tz)
         if completed_on is not None and shown_at.date() <= completed_on:
             continue
-        return Resolution(shown_at, occurrence)
-    return Resolution(start_of_day(target, tz), None)
+        resolution = Resolution(shown_at, occurrence)
+        if occurrence.last_day < target:
+            before = resolution
+        elif occurrence.first_day <= target:
+            return resolution
+        else:
+            return before or resolution
+    return before or Resolution(start_of_day(target, tz), None)
 
 
 def active_span(spans: Iterable[Span], moment: datetime) -> Span | None:

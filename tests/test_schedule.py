@@ -127,6 +127,71 @@ def test_short_interval_on_daily_occurrences_is_not_due_immediately() -> None:
     assert resolved.due_at == at(2027, 1, 7)
 
 
+def midweek_and_saturday() -> list[Span]:
+    """Return Wednesday and Saturday 09:00-18:00 occurrences, January 2027."""
+    blocks = weekly_spans(
+        [2, SAT], time(9), time(18), date(2027, 1, 1), date(2027, 2, 28), TZ
+    )
+    return group_spans(blocks, group_consecutive_days=True)
+
+
+@pytest.mark.parametrize(
+    ("target", "expected"),
+    [
+        # On a chore time: that one, not the one three days earlier.
+        (date(2027, 1, 16), at(2027, 1, 16, 9)),
+        (date(2027, 1, 20), at(2027, 1, 20, 9)),
+        # Just after a chore time: pulled back into it.
+        (date(2027, 1, 17), at(2027, 1, 16, 9)),
+        (date(2027, 1, 18), at(2027, 1, 16, 9)),
+        (date(2027, 1, 19), at(2027, 1, 16, 9)),
+        (date(2027, 1, 21), at(2027, 1, 20, 9)),
+        (date(2027, 1, 22), at(2027, 1, 20, 9)),
+    ],
+)
+def test_chore_times_closer_together_than_the_tolerance(
+    target: date, expected: datetime
+) -> None:
+    """A chore time on the target date wins over an earlier one in reach."""
+    resolved = resolve_due(
+        target=target,
+        tolerance_days=3,
+        lead_days=0,
+        occurrences=midweek_and_saturday(),
+        completed_on=date(2027, 1, 2),
+        tz=TZ,
+    )
+    assert resolved.due_at == expected
+
+
+def test_the_closest_earlier_chore_time_is_used() -> None:
+    """Of several chore times in reach before the date, the last one wins."""
+    daily = daily_spans(date(2027, 1, 1), date(2027, 1, 8), TZ)
+    resolved = resolve_due(
+        target=date(2027, 1, 12),
+        tolerance_days=5,
+        lead_days=0,
+        occurrences=daily,
+        completed_on=date(2027, 1, 2),
+        tz=TZ,
+    )
+    # Chore time ran out on the 8th. The 7th is in reach too, but further off.
+    assert resolved.due_at == at(2027, 1, 8)
+
+
+def test_completed_in_the_chore_time_on_the_target_date_moves_on() -> None:
+    """The once-per-chore-time rule also applies to the preferred chore time."""
+    resolved = resolve_due(
+        target=date(2027, 1, 10),
+        tolerance_days=0,
+        lead_days=0,
+        occurrences=WEEKENDS,
+        completed_on=date(2027, 1, 9),
+        tz=TZ,
+    )
+    assert resolved.due_at == at(2027, 1, 16, 7)
+
+
 def test_no_matching_occurrence_falls_back_to_the_target_date() -> None:
     """With no chore time to land in, the chore is due on its target date."""
     resolved = resolve_due(

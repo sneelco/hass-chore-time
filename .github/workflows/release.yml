@@ -1,7 +1,7 @@
 name: Release
 
 # Pushing a tag such as v0.2.0 publishes a release with chore_time.zip, which
-# is what HACS installs. The tag has to match the version in manifest.json.
+# is what the Marketplace in Home Assistant installs. The tag has to match the version in manifest.json.
 on:
   push:
     tags: ["v*"]

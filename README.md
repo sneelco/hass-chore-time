@@ -14,13 +14,25 @@ A Home Assistant custom integration for recurring chores.
 
 ## Install
 
-With [HACS](https://hacs.xyz), as a custom repository:
+The integration installs from the Marketplace in Home Assistant, which needs a connected GitHub account to add a repository like this one.
 
-1. In HACS, open the menu → **Custom repositories**, add `https://github.com/sneelco/hass-chore-time` with the type **Integration**. [This link](https://my.home-assistant.io/redirect/hacs_repository/?owner=sneelco&repository=hass-chore-time&category=integration) opens that dialog filled in.
-2. Download **Chore Time** and restart Home Assistant.
-3. Add **Chore Time** under Settings → Devices & services.
+[![Open your Home Assistant instance and open Chore Time in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=sneelco&repository=hass-chore-time&category=integration)
 
-Without HACS, download `chore_time.zip` from the [latest release](https://github.com/sneelco/hass-chore-time/releases/latest) and unpack it into `/config/custom_components/chore_time/`, then do steps 2 and 3.
+1. Select the button above, and follow the link to your Home Assistant.
+2. Download Chore Time from the page that opens, and restart Home Assistant if it asks.
+3. Add **Chore Time** under Settings → Devices & services, or with this button:
+
+   [![Open your Home Assistant instance and start setting up Chore Time.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=chore_time)
+
+The first button needs Home Assistant 2026.11 or newer. If a button opens your default dashboard instead, the [`my` integration](https://www.home-assistant.io/integrations/my/) is not loaded. It is part of `default_config`. Without that, add `my:` to `configuration.yaml` and restart.
+
+To add it without the button:
+
+1. Go to **Settings** → **Marketplace** and select **Add from link**.
+2. Enter `sneelco/hass-chore-time`, and choose the integration type if it asks.
+3. Open Chore Time, download it, and restart Home Assistant if it asks. Then add **Chore Time** under Settings → Devices & services.
+
+To install by hand, download `chore_time.zip` from the [latest release](https://github.com/sneelco/hass-chore-time/releases/latest), unpack it into `/config/custom_components/chore_time/`, restart Home Assistant and add **Chore Time** under Settings → Devices & services.
 
 The card and the panel are built rather than committed, so a copy of `custom_components/chore_time` taken straight from the repository lacks them. It still works, with actions and the built-in to-do card only, and Home Assistant's log says so at startup. Run `scripts/build-frontend` first to get them.
 

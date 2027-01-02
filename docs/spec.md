@@ -3,7 +3,7 @@
 Home Assistant custom integration for recurring chores: multiple chore lists exposed as `todo` entities, recurrence that snaps to a calendar-driven chore window, a dashboard card, and a sidebar panel.
 
 > [!NOTE]
-> Draft 3 (2027-01-01). The backend (M1) is implemented. See [Open questions](#open-questions) for what is left.
+> Draft 4 (2027-01-01). The backend (M1), the card (M2) and the panel (M3) are implemented. See [Open questions](#open-questions) for what is left.
 
 ## Overview
 
@@ -189,41 +189,46 @@ Doing chores, for every user: `complete_chore`, `skip_chore`, `snooze_chore`, `m
 
 ## Frontend
 
-One TypeScript and Lit bundle, built with Vite, shipped inside the integration. The integration serves it and registers it, so there is no manual dashboard resource to add and it loads on YAML dashboards too.
+One TypeScript and Lit bundle, built with Vite, shipped inside the integration. The integration serves it and registers it, so there is no manual dashboard resource to add and it loads on YAML dashboards too. Built in M2 and M3.
 
 ### Card: `custom:chore-time-card`
 
-For existing dashboards, including wall tablets.
+For existing dashboards, including the wall tablets.
 
-- Shows one or more lists: due chores with large touch targets, overdue badge, optional Done and Upcoming sections.
-- Tap to complete. Long-press or the row menu for Snooze, Skip, Edit.
-- Add and Edit open a dialog with the real form: name, recurrence type, interval, notes.
-- Header shows window state ("Chore time until 18:00", or "Next: Sat 07:00").
-- Options: `lists`, `show_done`, `show_upcoming`, `only_during_chore_time`, `allow_manage` (off for kiosk tablets), `title`.
-- Visual editor for storage-mode dashboards. Plain YAML config for the YAML dashboards.
+- Shows one or more lists. Each has a heading with where its chore time stands ("Chore time until 6:00 PM", or "Next chore time Saturday 7:00 AM") and an overdue count.
+- Due chores are rows with large touch targets. Tap a row to complete it. A bar at the bottom of the card offers Undo for six seconds.
+- The menu on a row opens the chore: Done, Snooze, Skip, and for administrators the form with name, repeat, interval, next date and notes, plus Delete and the history.
+- Optional sections: Done (completed in the last day or during this chore time) and Coming up (the next five chores that are not due).
+- Options: `lists` (to-do entities or names, default every list), `title`, `show_done`, `show_upcoming`, `only_during_chore_time`, `allow_manage` (off for kiosk tablets).
+- The visual editor is Home Assistant's own form, declared with `getConfigForm()`. The card is offered in the card picker and suggested for a list's to-do entity.
 
 ### Panel: sidebar "Chores"
 
-For managing everything.
+For managing everything. Administrators only.
 
-- List switcher, plus create, rename, and delete lists.
-- Per-list settings: window source (calendar and event name, or weekly days and times), day grouping, early tolerance, lead time, default recurrence for new items.
-- Chore table: name, recurrence, state, last done, next due, overdue count. Sort and filter.
-- Chore detail: edit form, history, and all actions including delete.
-- Shares its components with the card, so the edit form is identical in both places.
+- A tab per list with its due count, and New list.
+- List settings: name, chore time source (calendar and event name, or weekly days and times, or none), day grouping, lead days, early tolerance. Delete list, with a second click to confirm.
+- Chore table: name and notes, state, repeat, last done, next due. Search, filter by due or not due, sort by any of those. A tick in the row completes a due chore.
+- A row opens the same chore dialog as the card.
+- Skip this chore time snoozes everything that is due.
+
+Not built: reordering chores (the built-in to-do card can), and a default recurrence for new chores per list.
 
 ### How it talks to the backend
 
-WebSocket commands: `chore_time/subscribe` pushes a full snapshot on every change (the data is small), plus create, update, and delete commands for lists and chores. Checking items off goes through the same commands, not through `todo.update_item`, so the card has chore ids.
+WebSocket commands. `chore_time/subscribe` pushes a full snapshot on every change, because the data is small and a snapshot keeps merge logic out of the frontend. The rest are commands for lists (`list/create`, `list/update`, `list/delete`, `list/skip_window`) and chores (`chore/add`, `chore/update`, `chore/remove`, `chore/action`, `chore/history`). Managing is admin-only. Doing chores is for everyone. Ticking a chore off goes through these commands, not `todo.update_item`, so the frontend works with chore ids.
 
-### The awkward parts, and the plan for each
+One subscription is shared by every card and the panel on a page. It is set up again after the connection drops, and retried while the integration is still loading after a restart.
 
-| Problem | Plan |
+### The awkward parts, and how each was handled
+
+| Problem | Handling |
 | --- | --- |
-| Home Assistant's own UI components (`ha-form`, `ha-dialog`, …) are not a stable API and are lazy-loaded, so a custom panel cannot rely on them | Own Lit components for forms, dialogs, and rows. Use only theme CSS variables plus `ha-card` and `ha-icon` |
-| Getting the card loaded without a manual resource | Serve with `async_register_static_paths`, load with `frontend.add_extra_js_url`, cache-bust with the integration version |
-| Sidebar panel registration | `panel_custom.async_register_panel`. A 2026.8 change added panel readiness handling, so check the current developer docs when implementing |
-| Browser caches holding an old bundle after an update | Version query string, plus a version check between bundle and backend that shows a "reload" banner on mismatch |
+| Home Assistant's own UI components (`ha-form`, `ha-dialog`, …) are not a stable API and are lazy-loaded, so a custom panel cannot rely on them | Own Lit components for forms, dialogs and rows, with the browser's `<dialog>`. Only theme CSS variables, `ha-card` and `ha-icon` are used |
+| Getting the card loaded without a manual resource | Served with `async_register_static_paths`, loaded with `frontend.add_extra_js_url` |
+| Sidebar panel registration | `panel_custom.async_register_panel`, removed again on unload |
+| Browser caches holding an old bundle after an update | A hash of the bundle is part of its URL. Every snapshot carries the hash the backend serves now, and a page running another one shows "Chore Time was updated. Reload" |
+| The bundle is built, not committed | `scripts/build-frontend` builds with npm, or in a Node container. A copy without the bundle logs a warning and works without its own UI. Releases that carry the bundle are still to do |
 
 ## Milestones
 
@@ -231,8 +236,8 @@ WebSocket commands: `chore_time/subscribe` pushes a full snapshot on every chang
 | --- | --- | --- |
 | M0 | Repo scaffold, CI, empty integration that loads | Done |
 | M1 | Model, store, schedule math with tests, to-do entity, chore-time sensors, actions | Implemented. Works with the built-in to-do card and actions |
-| M2 | WebSocket API and the card | Daily use from dashboards |
-| M3 | Sidebar panel | Full management UI |
+| M2 | WebSocket API and the card | Implemented. Daily use from dashboards |
+| M3 | Sidebar panel | Implemented. Full management UI |
 | M4 | Import action, cutover, retire legacy | Old setup gone |
 | M5 | Later: linked-entity chores (due while a sensor is on), calendar entity, assignment and rotation, consumables | |
 

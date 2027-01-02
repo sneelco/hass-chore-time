@@ -5,7 +5,9 @@
 #   scripts/develop reset    wipe its configuration and start again from onboarding
 #
 # Its configuration lives in .ha/, which git ignores. The integration is mounted
-# read-only from the working tree, so restart Home Assistant to pick up a change.
+# read-only from the working tree, so restart Home Assistant to pick up a change
+# to the Python code. After a change under frontend/, run scripts/build-frontend,
+# restart Home Assistant and reload the browser.
 #
 # Environment:
 #   HA_VERSION          image tag, default "stable" (for example 2026.12.4 or beta)
@@ -57,6 +59,9 @@ if [[ "${1:-}" == "reset" ]]; then
     echo "Cleared .ha/"
     exit 0
 fi
+
+# The card and the panel are built, not committed.
+scripts/build-frontend --if-stale
 
 tty=()
 if [[ -t 0 ]]; then

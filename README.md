@@ -5,6 +5,9 @@ A Home Assistant custom integration for recurring chores.
 - **Chore lists** are normal `todo` entities, so the built-in to-do card, Assist, and `todo.*` actions work.
 - **Recurrence counts from completion** and snaps to the list's **chore time**, a window read from a calendar (for example every Saturday and Sunday) or from a simple weekly schedule.
 - Each list also gets a chore-time binary sensor, a next-chore-time sensor, and an overdue count.
+- A **dashboard card** shows what is due, and a **Chores panel** in the sidebar manages the lists and chores.
+
+![The Chores panel, listing the chores of a list with their state, repeat, last done and next due dates](docs/images/panel.png)
 
 > [!WARNING]
 > Early development. See the [design spec](docs/spec.md) for the model and the milestones.
@@ -28,9 +31,19 @@ Administrators get a **Chores** entry in the sidebar. It is where lists and chor
 - See every chore's state, when it was last done and when it is next due. Search, filter and sort.
 - Complete, snooze, skip, undo or mark a chore due, and see its history.
 
+<p>
+  <img src="docs/images/list-settings.png" width="49%" align="top" alt="List settings, with the chore time read from a calendar">
+  <img src="docs/images/chore-dialog.png" width="49%" align="top" alt="A chore's dialog, with its actions and its settings">
+</p>
+
 ## Dashboard card
 
-The card shows what is due. Tap a chore to tick it off, with a few seconds to undo. The menu on each row has snooze, skip and, for administrators, the chore's settings.
+The card shows what is due. Tap a chore to tick it off, with a few seconds to undo. The menu on each row has snooze, skip and, for administrators, the chore's settings. It follows the dashboard's theme.
+
+<p>
+  <img src="docs/images/card.png" width="49%" alt="The card, with due, done and upcoming chores">
+  <img src="docs/images/card-dark.png" width="49%" alt="The same card in a dark theme">
+</p>
 
 Add it from the card picker ("Chore Time"), or in YAML:
 
@@ -49,6 +62,10 @@ show_upcoming: true
 | `show_done` | `false` | Also list what was done in the last day or during this chore time |
 | `only_during_chore_time` | `false` | Hide the chores outside chore time |
 | `allow_manage` | `true` | Let administrators add and edit chores from the card. Turn off for a wall tablet |
+
+The card picker's editor has the same options, with a live preview:
+
+![The card's visual editor next to a preview of the card](docs/images/card-editor.png)
 
 The integration loads the card by itself. There is no dashboard resource to add.
 

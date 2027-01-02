@@ -230,7 +230,7 @@ One subscription is shared by every card and the panel on a page. It is set up a
 | Getting the card loaded without a manual resource | Served with `async_register_static_paths`, loaded with `frontend.add_extra_js_url` |
 | Sidebar panel registration | `panel_custom.async_register_panel`, removed again on unload |
 | Browser caches holding an old bundle after an update | A hash of the bundle is part of its URL. Every snapshot carries the hash the backend serves now, and a page running another one shows "Chore Time was updated. Reload" |
-| The bundle is built, not committed | `scripts/build-frontend` builds with npm, or in a Node container. A copy without the bundle logs a warning and works without its own UI. A release carries it: pushing a `v*` tag builds `chore_time.zip` with `scripts/package`, and HACS installs that archive |
+| The bundle is built, not committed | `scripts/build-frontend` builds with npm, or in a Node container. A copy without the bundle logs a warning and works without its own UI. A release carries it: pushing a `v*` tag builds `chore_time.zip` with `scripts/package`, and the Marketplace in Home Assistant installs that archive |
 
 ## Milestones
 

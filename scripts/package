@@ -3,8 +3,8 @@
 #
 # The archive holds the contents of custom_components/chore_time, including
 # the built card and panel, with manifest.json at its root. That is the layout
-# HACS expects from a zip release, and what a manual install unpacks into
-# /config/custom_components/chore_time/.
+# the Marketplace in Home Assistant expects from a zip release, and what a
+# manual install unpacks into /config/custom_components/chore_time/.
 #
 #   scripts/package           build the archive
 #   scripts/package 0.2.0     also fail unless manifest.json has this version

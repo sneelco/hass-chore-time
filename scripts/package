@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Build the release archive, dist/chore_time.zip.
+#
+# The archive holds the contents of custom_components/chore_time, including
+# the built card and panel, with manifest.json at its root. That is the layout
+# HACS expects from a zip release, and what a manual install unpacks into
+# /config/custom_components/chore_time/.
+#
+#   scripts/package           build the archive
+#   scripts/package 0.2.0     also fail unless manifest.json has this version
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+scripts/build-frontend
+
+python3 - "${1:-}" <<'PYTHON'
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+source = Path("custom_components/chore_time")
+target = Path("dist/chore_time.zip")
+expected = sys.argv[1]
+
+version = json.loads((source / "manifest.json").read_text())["version"]
+if expected and expected != version:
+    sys.exit(f"manifest.json has version {version}, but {expected} was asked for.")
+if not (source / "frontend" / "chore-time.js").is_file():
+    sys.exit("The frontend bundle is missing.")
+
+files = sorted(
+    path
+    for path in source.rglob("*")
+    if path.is_file() and "__pycache__" not in path.parts
+)
+target.parent.mkdir(exist_ok=True)
+with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+    for path in files:
+        archive.write(path, path.relative_to(source).as_posix())
+
+print(f"{target}: version {version}, {len(files)} files, {target.stat().st_size // 1024} KB")
+PYTHON
